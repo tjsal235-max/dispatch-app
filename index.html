@@ -1,0 +1,2031 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <base target="_top">
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1">
+
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="일일 배차">
+  <title>일일 배차 앱</title>
+
+  <style>
+    /* =====================================
+       1. 기본 디자인
+    ===================================== */
+
+    :root {
+      --primary: #1a73e8;
+      --background: #f4f5f7;
+      --text: #333333;
+      --sub: #666666;
+      --border: #e0e0e0;
+      --am: #0f9d58;
+      --pm: #1a73e8;
+      --off: #d93025;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--background);
+      color: var(--text);
+      font-family: Arial, "Malgun Gothic",
+        "Apple SD Gothic Neo", sans-serif;
+    }
+
+    button, input {
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    /* =====================================
+       2. 상단 메뉴
+    ===================================== */
+
+    .tab-bar {
+      display: flex;
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .tab {
+      flex: 1;
+      padding: 13px 0;
+      border: none;
+      background: #fff;
+      color: var(--sub);
+      font-size: 15px;
+      font-weight: 600;
+      border-bottom: 3px solid transparent;
+    }
+
+    .tab.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+    }
+
+    /* =====================================
+       3. 공통 화면
+    ===================================== */
+
+    .container {
+      max-width: 1000px;
+      margin: auto;
+      padding: 12px;
+    }
+
+    .view-section {
+      display: none;
+    }
+
+    .view-section.active {
+      display: block;
+    }
+
+    /* =====================================
+       4. 날짜 및 월 선택
+    ===================================== */
+
+    .date-nav,
+    .calendar-controls {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .nav-btn {
+      padding: 7px 10px;
+      background: #fff;
+      color: #1565c0;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+
+    .nav-btn:active {
+      background: #e8f0fe;
+    }
+
+    input[type="date"],
+    input[type="month"] {
+      padding: 7px;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+      background: #fff;
+      font-size: 14px;
+      min-width: 0;
+    }
+
+    .calendar-header {
+      font-size: 20px;
+      font-weight: 700;
+      color: #1565c0;
+    }
+
+    .weekday-label {
+      font-size: 14px;
+      font-weight: 600;
+      color: #555;
+    }
+
+    /* =====================================
+       5. 근무 형태
+    ===================================== */
+
+    .badge {
+      padding: 4px 9px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .am {
+      background: #e6f4ea;
+      color: var(--am);
+    }
+
+    .pm {
+      background: #e8f0fe;
+      color: var(--pm);
+    }
+
+    .off {
+      background: #fce8e6;
+      color: var(--off);
+    }
+
+    .empty {
+      background: #eee;
+      color: #888;
+    }
+
+    /* =====================================
+       6. 배차정보 한 줄 통합
+    ===================================== */
+
+    .dispatch-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: nowrap;
+      gap: 10px;
+      padding: 13px 14px;
+      margin-bottom: 8px;
+      background: #fff;
+      border-radius: 8px;
+      box-shadow: 0 1px 3px rgba(0,0,0,.05);
+      overflow-x: auto;
+    }
+
+    .dispatch-route {
+      font-size: 18px;
+      font-weight: 700;
+      color: #1565c0;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .dispatch-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .dispatch-label {
+      font-size: 13px;
+      color: #777;
+    }
+
+    .car-number {
+      font-size: 19px;
+      font-weight: 700;
+      color: #3f51b5;
+    }
+
+    .departure-time {
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--off);
+    }
+
+    /* =====================================
+       7. 운행시간표
+    ===================================== */
+
+    .table-title {
+      margin: 10px 0 7px;
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--sub);
+    }
+
+    .table-wrapper {
+      background: #fff;
+      border-radius: 7px;
+      overflow-x: auto;
+      box-shadow: 0 1px 3px rgba(0,0,0,.05);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: center;
+      font-size: 14px;
+    }
+
+    th, td {
+      padding: 10px 5px;
+      border: 1px solid #eee;
+      white-space: nowrap;
+    }
+
+    th {
+      background: #f8f9fa;
+      color: var(--sub);
+      font-weight: 600;
+    }
+
+    #daily-table th,
+    #daily-table td {
+      padding: 11px 4px;
+      font-size: 14px;
+    }
+
+    .highlight-col {
+      background-image: linear-gradient(
+        rgba(26,115,232,.15),
+        rgba(26,115,232,.15)
+      );
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    .cell-lunch {
+      background-color: #ffe8cc;
+      color: #d97706;
+    }
+
+    .cell-dinner {
+      background-color: #fff3cd;
+      color: #856404;
+    }
+
+    .cell-shift {
+      background-color: #fce8e6;
+      color: var(--off);
+    }
+
+    /* =====================================
+       8. 전체 목록
+    ===================================== */
+
+    .list-table th,
+    .list-table td {
+      padding: 12px 8px;
+    }
+
+    .txt-am {
+      color: var(--am);
+      font-weight: 600;
+    }
+
+    .txt-pm {
+      color: var(--pm);
+      font-weight: 600;
+    }
+
+    .txt-off {
+      color: var(--off);
+      font-weight: 600;
+    }
+
+    .txt-empty {
+      color: #888;
+    }
+
+    .today-row {
+      background: #e8f0fe;
+    }
+
+    .today-row td {
+      border-top: 2px solid var(--primary);
+      border-bottom: 2px solid var(--primary);
+    }
+
+    .today-row td:first-child {
+      border-left: 2px solid var(--primary);
+    }
+
+    .today-row td:last-child {
+      border-right: 2px solid var(--primary);
+    }
+
+    /* =====================================
+       9. 급여 요약
+    ===================================== */
+
+    .cal-summary-bar {
+      display: flex;
+      justify-content: space-around;
+      background: #e8f0fe;
+      border-radius: 8px;
+      padding: 13px 8px;
+      margin-bottom: 12px;
+    }
+
+    .summary-item {
+      text-align: center;
+    }
+
+    .summary-label {
+      font-size: 12px;
+      color: #5f6368;
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+
+    .summary-value {
+      font-size: 18px;
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    #sum-total {
+      color: var(--off);
+    }
+
+    /* =====================================
+       10. 월 캘린더
+    ===================================== */
+
+    .calendar-grid {
+      display: grid;
+      grid-template-columns:
+        repeat(7, minmax(0, 1fr));
+      gap: 5px;
+    }
+
+    .cal-day-name {
+      text-align: center;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 0;
+    }
+
+    .cal-day-name:first-child {
+      color: var(--off);
+    }
+
+    .cal-day-name:nth-child(7) {
+      color: var(--pm);
+    }
+
+    .cal-cell {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      min-height: 100px;
+      padding: 5px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 0;
+    }
+
+    .cal-cell.blank {
+      background: transparent;
+      border: none;
+    }
+
+    .cal-cell.today-cell {
+      border: 2px solid var(--primary);
+      background: #f8faff;
+    }
+
+    .cal-date {
+      width: 100%;
+      text-align: left;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+
+    .sun .cal-date {
+      color: var(--off);
+    }
+
+    .sat .cal-date {
+      color: var(--pm);
+    }
+
+    .cal-badge {
+      width: 100%;
+      text-align: center;
+      border-radius: 4px;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 4px 0;
+      margin-bottom: 4px;
+    }
+
+    .cal-desc {
+      font-size: 13px;
+      font-weight: 600;
+      text-align: center;
+      margin-top: 2px;
+    }
+
+    .cal-desc-car {
+      font-size: 12px;
+      color: #777;
+      text-align: center;
+      margin-top: 2px;
+    }
+
+    .cal-desc-time {
+      font-size: 13px;
+      color: var(--off);
+      font-weight: 700;
+      text-align: center;
+      margin-top: 3px;
+    }
+
+    /* =====================================
+       11. 오류 및 빈 데이터
+    ===================================== */
+
+    #loading {
+      padding: 40px 15px;
+      text-align: center;
+      color: var(--primary);
+      font-size: 15px;
+    }
+
+    #error-message {
+      display: none;
+      max-width: 960px;
+      margin: 15px auto;
+      padding: 15px;
+      background: #fce8e6;
+      color: #b3261e;
+      border-radius: 6px;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .empty-message {
+      text-align: center;
+      color: #888;
+      padding: 30px;
+    }
+
+    /* =====================================
+       12. 모바일 화면 최적화
+    ===================================== */
+
+    @media (max-width: 600px) {
+
+      .container {
+        padding: 8px;
+      }
+
+      .tab {
+        font-size: 14px;
+        padding: 12px 0;
+      }
+
+      .date-nav,
+      .calendar-controls {
+        gap: 6px;
+        margin-bottom: 8px;
+      }
+
+      .nav-btn {
+        padding: 7px 8px;
+        font-size: 13px;
+      }
+
+      input[type="date"],
+      input[type="month"] {
+        font-size: 14px;
+        padding: 6px;
+      }
+
+      .calendar-header {
+        font-size: 18px;
+      }
+
+      .dispatch-card {
+        gap: 6px;
+        padding: 11px 9px;
+      }
+
+      .dispatch-route {
+        font-size: 16px;
+      }
+
+      .dispatch-card .badge {
+        font-size: 13px;
+        padding: 3px 6px;
+      }
+
+      .dispatch-label {
+        font-size: 12px;
+      }
+
+      .dispatch-item {
+        gap: 4px;
+      }
+
+      .car-number,
+      .departure-time {
+        font-size: 17px;
+      }
+
+      .table-title {
+        font-size: 14px;
+        margin: 9px 0 6px;
+      }
+
+      #daily-table th,
+      #daily-table td {
+        padding: 11px 3px;
+        font-size: 14px;
+      }
+
+      .list-table th,
+      .list-table td {
+        padding: 10px 5px;
+        font-size: 13px;
+      }
+
+      .calendar-grid {
+        gap: 3px;
+      }
+
+      .cal-cell {
+        min-height: 88px;
+        padding: 4px 2px;
+      }
+
+      .cal-date,
+      .cal-badge,
+      .cal-desc,
+      .cal-desc-car,
+      .cal-desc-time {
+        font-size: 11px;
+      }
+
+      .cal-summary-bar {
+        padding: 12px 8px;
+      }
+
+      .summary-label {
+        font-size: 11px;
+      }
+
+      .summary-value {
+        font-size: 15px;
+      }
+
+      #error-message {
+        margin: 10px;
+      }
+
+    }
+
+    @media (max-width: 380px) {
+
+      .dispatch-card {
+        gap: 4px;
+        padding: 10px 6px;
+      }
+
+      .dispatch-route {
+        font-size: 15px;
+      }
+
+      .dispatch-card .badge {
+        font-size: 12px;
+        padding: 3px 5px;
+      }
+
+      .dispatch-label {
+        font-size: 11px;
+      }
+
+      .dispatch-item {
+        gap: 3px;
+      }
+
+      .car-number,
+      .departure-time {
+        font-size: 16px;
+      }
+
+      #daily-table th,
+      #daily-table td {
+        font-size: 13px;
+      }
+
+    }
+
+  </style>
+
+</head>
+
+<body>
+
+  <!-- 상단 메뉴 -->
+
+  <div class="tab-bar">
+
+    <button class="tab active"
+            id="tab-daily"
+            onclick="switchTab('daily')">
+      오늘의 배차
+    </button>
+
+    <button class="tab"
+            id="tab-list"
+            onclick="switchTab('list')">
+      전체 목록
+    </button>
+
+    <button class="tab"
+            id="tab-calendar"
+            onclick="switchTab('calendar')">
+      월 캘린더
+    </button>
+
+  </div>
+
+  <!-- 오류 및 로딩 -->
+
+  <div id="error-message"></div>
+
+  <div id="loading">
+    배차정보를 불러오는 중입니다...
+  </div>
+
+  <!-- 메인 화면 -->
+
+  <div id="main-content"
+       class="container"
+       style="display:none;">
+
+    <!-- ==================================
+         오늘의 배차
+    =================================== -->
+
+    <section id="view-daily"
+             class="view-section active">
+
+      <div class="date-nav">
+
+        <button class="nav-btn"
+                onclick="changeDate(-1)">
+          ◀ 이전날
+        </button>
+
+        <input type="date"
+               id="date-picker"
+               onchange="jumpToDate()">
+
+        <span id="daily-weekday"
+              class="weekday-label"></span>
+
+        <button class="nav-btn"
+                onclick="changeDate(1)">
+          다음날 ▶
+        </button>
+
+      </div>
+
+      <div class="dispatch-card">
+
+        <div id="daily-route"
+             class="dispatch-route">
+          -
+        </div>
+
+        <div id="daily-type"
+             class="badge empty">
+          -
+        </div>
+
+        <div class="dispatch-item">
+
+          <span class="dispatch-label">
+            차량
+          </span>
+
+          <span id="daily-car"
+                class="car-number">
+            -
+          </span>
+
+        </div>
+
+        <div class="dispatch-item">
+
+          <span class="dispatch-label">
+            출발
+          </span>
+
+          <span id="daily-departure"
+                class="departure-time">
+            -
+          </span>
+
+        </div>
+
+      </div>
+
+      <div id="timetable-title"
+           class="table-title">
+        🕒 운행스케줄
+      </div>
+
+      <div class="table-wrapper">
+        <table id="daily-table"></table>
+      </div>
+
+    </section>
+
+    <!-- ==================================
+         전체 목록
+    =================================== -->
+
+    <section id="view-list"
+             class="view-section">
+
+      <div class="calendar-controls">
+
+        <button class="nav-btn"
+                onclick="changeMonthBy(-1)">
+          ◀ 전월
+        </button>
+
+        <div id="list-title"
+             class="calendar-header"></div>
+
+        <button class="nav-btn"
+                onclick="changeMonthBy(1)">
+          다음달 ▶
+        </button>
+
+        <input type="month"
+               id="list-month-picker"
+               onchange="changeMonth(this.value)">
+
+      </div>
+
+      <div class="table-wrapper">
+
+        <table class="list-table">
+
+          <thead>
+            <tr>
+              <th>날짜</th>
+              <th>근무</th>
+              <th>노선</th>
+              <th>차량</th>
+              <th>출발시간</th>
+            </tr>
+          </thead>
+
+          <tbody id="list-tbody"></tbody>
+
+        </table>
+
+      </div>
+
+    </section>
+
+    <!-- ==================================
+         월 캘린더
+    =================================== -->
+
+    <section id="view-calendar"
+             class="view-section">
+
+      <div class="calendar-controls">
+
+        <button class="nav-btn"
+                onclick="changeMonthBy(-1)">
+          ◀ 전월
+        </button>
+
+        <div id="cal-title"
+             class="calendar-header"></div>
+
+        <button class="nav-btn"
+                onclick="changeMonthBy(1)">
+          다음달 ▶
+        </button>
+
+        <input type="month"
+               id="cal-month-picker"
+               onchange="changeMonth(this.value)">
+
+      </div>
+
+      <div class="cal-summary-bar">
+
+        <div class="summary-item">
+
+          <div class="summary-label">
+            근무일수
+          </div>
+
+          <div id="sum-days"
+               class="summary-value">
+            -
+          </div>
+
+        </div>
+
+        <div class="summary-item">
+
+          <div class="summary-label">
+            기본급여
+          </div>
+
+          <div id="sum-base"
+               class="summary-value">
+            -
+          </div>
+
+        </div>
+
+        <div class="summary-item">
+
+          <div class="summary-label">
+            예상급여
+          </div>
+
+          <div id="sum-total"
+               class="summary-value">
+            -
+          </div>
+
+        </div>
+
+      </div>
+
+      <div id="cal-grid"
+           class="calendar-grid"></div>
+
+    </section>
+
+  </div>
+
+  <script>
+
+    // =====================================
+    // V11 화면 렌더링 최적화
+    // =====================================
+
+    var appData = null;
+
+    var currentTab = "daily";
+    var currentDate = "";
+    var currentMonth = "";
+
+    var scheduleByDate = Object.create(null);
+    var scheduleByMonth = Object.create(null);
+
+    var holidaySet = new Set();
+
+    var timetableCache = Object.create(null);
+
+    // DOM 요소 재사용
+
+    var domCache = Object.create(null);
+
+    // 화면별 마지막 렌더링 정보
+
+    var rendered = {
+      daily: "",
+      list: "",
+      calendar: ""
+    };
+
+    var lastTableHtml = null;
+
+    var dayNames = [
+      "일", "월", "화", "수",
+      "목", "금", "토"
+    ];
+
+    function $(id) {
+
+      if (!domCache[id]) {
+
+        domCache[id] =
+          document.getElementById(id);
+
+      }
+
+      return domCache[id];
+
+    }
+
+
+    // =====================================
+    // 1. 한국 시간 기준 날짜
+    // =====================================
+
+    function getToday() {
+
+      var now = new Date();
+
+      var koreaTime = new Date(
+        now.getTime() + 9 * 60 * 60 * 1000
+      );
+
+      return koreaTime
+        .toISOString()
+        .substring(0, 10);
+
+    }
+
+    var todayStr = getToday();
+
+
+    // =====================================
+    // 2. 최초 실행
+    // 서버 전달 데이터 즉시 사용
+    // =====================================
+
+    var GAS_API_BASE = "https://script.google.com/macros/s/AKfycbx6HdOlbLbv_cmhsx73IC-jRM9QtJFXsdk3pKAktfleJfXrRjVZeJEkckAofnM6h-fR/exec";
+    var TOKEN_KEY = "DISPATCH_API_TOKEN_V11";
+    var CACHE_KEY = "DISPATCH_DATA_CACHE_V11";
+
+    function resolveToken() {
+      var hash = window.location.hash || "";
+      var m = hash.match(/token=([^&]+)/);
+      if (m && m[1]) {
+        var t = decodeURIComponent(m[1]).trim();
+        if (t) {
+          try { localStorage.setItem(TOKEN_KEY, t); } catch (e) {}
+          return t;
+        }
+      }
+      try {
+        return (localStorage.getItem(TOKEN_KEY) || "").trim();
+      } catch (e) {
+        return "";
+      }
+    }
+
+    function promptForToken() {
+      var box = $("error-message");
+      box.innerHTML =
+        '<div style="text-align:left;line-height:1.6;">' +
+        '<strong>API 토큰이 필요합니다</strong><br>' +
+        '앱스 스크립트에서 <code>setupToken</code> 실행 후 나온 토큰을 입력해 주세요.<br>' +
+        '<div style="display:flex;gap:8px;margin-top:10px;">' +
+        '<input id="token-input" type="text" placeholder="토큰 입력" style="flex:1;padding:8px;border:1px solid #ccc;border-radius:6px;">' +
+        '<button id="token-save-btn" class="nav-btn" style="background:#1a73e8;color:#fff;border-color:#1a73e8;">저장</button>' +
+        '</div></div>';
+      box.style.display = "block";
+      $("loading").style.display = "none";
+      var btn = document.getElementById("token-save-btn");
+      if (btn) {
+        btn.onclick = function() {
+          var val = (document.getElementById("token-input").value || "").trim();
+          if (!val) return;
+          try { localStorage.setItem(TOKEN_KEY, val); } catch (e) {}
+          box.style.display = "none";
+          $("loading").style.display = "block";
+          startApp();
+        };
+      }
+    }
+
+    function startApp() {
+      currentDate = getToday();
+      currentMonth = currentDate.substring(0, 7);
+
+      var token = resolveToken();
+      if (!token) {
+        promptForToken();
+        return;
+      }
+
+      var hasCache = false;
+      try {
+        var raw = localStorage.getItem(CACHE_KEY);
+        if (raw) {
+          var cached = JSON.parse(raw);
+          if (cached && cached.success !== false && cached.schedule) {
+            hasCache = true;
+            initApp(cached);
+            $("loading").style.display = "none";
+          }
+        }
+      } catch (e) {}
+
+      var url = GAS_API_BASE + "?api=1&token=" + encodeURIComponent(token);
+      fetch(url, { method: "GET", redirect: "follow" })
+        .then(function(res) {
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          return res.json();
+        })
+        .then(function(data) {
+          if (!data || data.success === false) {
+            throw new Error((data && data.message) || "데이터 조회 실패");
+          }
+          try { localStorage.setItem(CACHE_KEY, JSON.stringify(data)); } catch (e) {}
+          initApp(data);
+          $("error-message").style.display = "none";
+        })
+        .catch(function(error) {
+          if (!hasCache) showError(error);
+        })
+        .finally(function() {
+          $("loading").style.display = "none";
+        });
+    }
+
+
+    // =====================================
+    // 3. 오류 안내
+    // =====================================
+
+    function showError(error) {
+
+      var message =
+        error && error.message
+          ? error.message
+          : String(error);
+
+      $("error-message").textContent =
+
+        "배차정보 조회 오류: " +
+
+        message +
+
+        " / 페이지를 다시 열어주세요.";
+
+      $("error-message").style.display =
+        "block";
+
+      $("loading").style.display =
+        "none";
+
+    }
+
+
+    // =====================================
+    // 4. 데이터 초기화
+    // =====================================
+
+    function initApp(data) {
+
+      if (!Array.isArray(data.schedule)) {
+
+        throw new Error(
+          "배차 데이터 형식이 올바르지 않습니다."
+        );
+
+      }
+
+      appData = data;
+
+      scheduleByDate = Object.create(null);
+
+      scheduleByMonth = Object.create(null);
+
+      timetableCache = Object.create(null);
+
+      rendered = {
+        daily: "",
+        list: "",
+        calendar: ""
+      };
+
+      lastTableHtml = null;
+
+      holidaySet = new Set(
+        data.holidays || []
+      );
+
+      todayStr = getToday();
+
+      // 날짜별·월별 인덱스 동시 생성
+
+      data.schedule.forEach(function(item) {
+
+        if (!item || !item.date) return;
+
+        scheduleByDate[item.date] = item;
+
+        var monthKey =
+          item.date.substring(0, 7);
+
+        if (!scheduleByMonth[monthKey]) {
+
+          scheduleByMonth[monthKey] = [];
+
+        }
+
+        scheduleByMonth[monthKey].push(item);
+
+      });
+
+      $("main-content").style.display =
+        "block";
+
+      renderCurrentView();
+
+    }
+
+
+    // =====================================
+    // 5. 탭 전환
+    // 불필요한 DOM 변경 최소화
+    // =====================================
+
+    function switchTab(tabId) {
+
+      if (
+        tabId !== "daily" &&
+        tabId !== "list" &&
+        tabId !== "calendar"
+      ) {
+        return;
+      }
+
+      if (currentTab === tabId) {
+
+        renderCurrentView();
+
+        return;
+
+      }
+
+      $("tab-" + currentTab)
+        .classList.remove("active");
+
+      $("view-" + currentTab)
+        .classList.remove("active");
+
+      currentTab = tabId;
+
+      $("tab-" + currentTab)
+        .classList.add("active");
+
+      $("view-" + currentTab)
+        .classList.add("active");
+
+      renderCurrentView();
+
+    }
+
+    function renderCurrentView() {
+
+      if (!appData) return;
+
+      if (currentTab === "daily") {
+
+        renderDailyView();
+
+      } else if (currentTab === "list") {
+
+        renderListView();
+
+      } else if (currentTab === "calendar") {
+
+        renderCalendarView();
+
+      }
+
+    }
+
+
+    // =====================================
+    // 6. 날짜 및 월 이동
+    // =====================================
+
+    function changeDate(offset) {
+
+      if (!appData || !currentDate) return;
+
+      var date = new Date(
+        currentDate + "T00:00:00Z"
+      );
+
+      date.setUTCDate(
+        date.getUTCDate() + offset
+      );
+
+      currentDate = date
+        .toISOString()
+        .substring(0, 10);
+
+      renderDailyView();
+
+    }
+
+    function jumpToDate() {
+
+      var selected = $("date-picker").value;
+
+      if (!selected) return;
+
+      if (selected === currentDate) return;
+
+      currentDate = selected;
+
+      renderDailyView();
+
+    }
+
+    function changeMonth(value) {
+
+      if (!value) return;
+
+      if (value === currentMonth) return;
+
+      currentMonth = value;
+
+      renderCurrentView();
+
+    }
+
+    function changeMonthBy(offset) {
+
+      if (!currentMonth) return;
+
+      var parts = currentMonth.split("-");
+
+      var date = new Date(
+
+        Date.UTC(
+          Number(parts[0]),
+          Number(parts[1]) - 1 + offset,
+          1
+        )
+
+      );
+
+      currentMonth = date
+        .toISOString()
+        .substring(0, 7);
+
+      renderCurrentView();
+
+    }
+
+
+    // =====================================
+    // 7. 공통 함수
+    // =====================================
+
+    function getTypeClass(type) {
+
+      type = String(type || "");
+
+      if (type.indexOf("오전") !== -1) {
+        return "am";
+      }
+
+      if (type.indexOf("오후") !== -1) {
+        return "pm";
+      }
+
+      if (type === "휴무") {
+        return "off";
+      }
+
+      return "empty";
+
+    }
+
+    function shortType(type) {
+
+      type = String(type || "");
+
+      if (type === "오전근무") return "오전";
+
+      if (type === "오후근무") return "오후";
+
+      return type;
+
+    }
+
+    function escapeHtml(value) {
+
+      return String(
+        value == null ? "" : value
+      )
+
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+
+    }
+
+    function formatMonth(value) {
+
+      var parts = value.split("-");
+
+      return parts[0] + "년 " +
+        Number(parts[1]) + "월";
+
+    }
+
+    function normalizeBus(value) {
+
+      return String(value || "")
+        .replace(/\s/g, "")
+        .replace(/호차$/, "");
+
+    }
+
+
+    // =====================================
+    // 8. 오늘의 배차
+    // =====================================
+
+    function renderDailyView() {
+
+      if (!appData) return;
+
+      // 동일 날짜 화면 재생성 방지
+
+      if (rendered.daily === currentDate) {
+        return;
+      }
+
+      rendered.daily = currentDate;
+
+      var item = scheduleByDate[currentDate];
+
+      $("date-picker").value =
+        currentDate;
+
+      var weekday = new Date(
+        currentDate + "T00:00:00Z"
+      ).getUTCDay();
+
+      $("daily-weekday").textContent =
+        "(" + dayNames[weekday] + ")";
+
+      $("timetable-title").textContent =
+        "🕒 운행스케줄";
+
+      var badge = $("daily-type");
+
+      // 배차정보 미등록
+
+      if (!item || !item.type) {
+
+        badge.className = "badge empty";
+
+        badge.textContent = "미등록";
+
+        $("daily-route").textContent = "-";
+
+        $("daily-car").textContent = "-";
+
+        $("daily-departure").textContent = "-";
+
+        setDailyTable(
+
+          '<tr><td class="empty-message">' +
+
+          '등록된 배차정보가 없습니다.' +
+
+          '</td></tr>'
+
+        );
+
+        return;
+
+      }
+
+      var isOff = item.type === "휴무";
+
+      badge.className =
+        "badge " + getTypeClass(item.type);
+
+      badge.textContent =
+        shortType(item.type);
+
+      // 노선 및 호차
+
+      $("daily-route").textContent = isOff
+
+        ? "휴무일"
+
+        : (item.route || "-") + " / " +
+          (item.busNo || "-");
+
+      // 차량번호
+
+      $("daily-car").textContent = isOff
+
+        ? "-"
+
+        : (item.carId || "-");
+
+      // 출발시간
+
+      $("daily-departure").textContent = isOff
+
+        ? "-"
+
+        : String(item.departureTime || "-")
+            .replace(/^(\d):/, "0$1:");
+
+      // 휴무일 처리
+
+      if (isOff) {
+
+        setDailyTable(
+
+          '<tr><td class="empty-message">' +
+
+          '해당일은 휴무입니다.' +
+
+          '</td></tr>'
+
+        );
+
+        return;
+
+      }
+
+      // 평일 및 휴일 구분
+
+      var isWeekend =
+
+        weekday === 0 ||
+
+        weekday === 6 ||
+
+        holidaySet.has(currentDate);
+
+      var timetable = isWeekend
+
+        ? appData.timetableWeekend
+
+        : appData.timetableWeekday;
+
+      $("timetable-title").textContent =
+
+        "🕒 " + (item.route || "노선") +
+
+        " 운행스케줄 (" +
+
+        (isWeekend ? "휴일" : "평일") + ")";
+
+      renderTimetable(
+
+        timetable,
+
+        item.busNo,
+
+        isWeekend
+
+      );
+
+    }
+
+
+    // =====================================
+    // 9. 운행시간표
+    // 동일 시간표 중복 출력 방지
+    // =====================================
+
+    function setDailyTable(html) {
+
+      if (lastTableHtml === html) return;
+
+      $("daily-table").innerHTML = html;
+
+      lastTableHtml = html;
+
+    }
+
+    function renderTimetable(
+      data,
+      busNo,
+      isWeekend
+    ) {
+
+      if (!data || !data.length) {
+
+        setDailyTable(
+
+          '<tr><td class="empty-message">' +
+
+          '등록된 운행시간표가 없습니다.' +
+
+          '</td></tr>'
+
+        );
+
+        return;
+
+      }
+
+      var normalizedBus = normalizeBus(busNo);
+
+      var cacheKey =
+
+        (isWeekend ? "holiday" : "weekday") +
+
+        "_" + normalizedBus;
+
+      // 기존 생성 시간표 재사용
+
+      if (
+        Object.prototype.hasOwnProperty.call(
+          timetableCache,
+          cacheKey
+        )
+      ) {
+
+        setDailyTable(
+          timetableCache[cacheKey]
+        );
+
+        return;
+
+      }
+
+      var targetCol = -1;
+
+      if (normalizedBus) {
+
+        targetCol = data[0].findIndex(
+
+          function(header, index) {
+
+            if (index === 0) return false;
+
+            var text = String(header)
+              .replace(/\s/g, "");
+
+            var match = text.match(/\d+호차/);
+
+            var headerBus = normalizeBus(
+              match ? match[0] : text
+            );
+
+            return headerBus === normalizedBus;
+
+          }
+
+        );
+
+      }
+
+      var html = [];
+
+      data.forEach(function(row, r) {
+
+        html.push("<tr>");
+
+        row.forEach(function(value, c) {
+
+          var text = String(value || "");
+
+          var classes = [];
+
+          // 해당 호차 강조
+
+          if (c === targetCol) {
+
+            classes.push("highlight-col");
+
+          }
+
+          // 중식, 석식, 교대 색상
+
+          if (r > 0) {
+
+            if (text.indexOf("중식") !== -1) {
+
+              classes.push("cell-lunch");
+
+            } else if (
+              text.indexOf("석식") !== -1
+            ) {
+
+              classes.push("cell-dinner");
+
+            } else if (
+              text.indexOf("교대") !== -1
+            ) {
+
+              classes.push("cell-shift");
+
+            }
+
+          }
+
+          var tag = r === 0 ? "th" : "td";
+
+          html.push(
+
+            "<" + tag +
+
+            ' class="' +
+            classes.join(" ") + '">' +
+
+            escapeHtml(text) +
+
+            "</" + tag + ">"
+
+          );
+
+        });
+
+        html.push("</tr>");
+
+      });
+
+      var tableHtml = html.join("");
+
+      timetableCache[cacheKey] = tableHtml;
+
+      setDailyTable(tableHtml);
+
+    }
+
+
+    // =====================================
+    // 10. 전체 목록
+    // 동일 월 화면 재생성 방지
+    // =====================================
+
+    function renderListView() {
+
+      if (!appData) return;
+
+      todayStr = getToday();
+
+      var renderKey =
+        currentMonth + "|" + todayStr;
+
+      if (rendered.list === renderKey) {
+        return;
+      }
+
+      rendered.list = renderKey;
+
+      $("list-title").textContent =
+        formatMonth(currentMonth);
+
+      $("list-month-picker").value =
+        currentMonth;
+
+      var items =
+        scheduleByMonth[currentMonth] || [];
+
+      if (!items.length) {
+
+        $("list-tbody").innerHTML =
+
+          '<tr><td colspan="5" ' +
+
+          'class="empty-message">' +
+
+          '해당 월의 배차정보가 없습니다.' +
+
+          '</td></tr>';
+
+        return;
+
+      }
+
+      var html = items.map(function(item) {
+
+        var isOff = item.type === "휴무";
+
+        var rowClass =
+
+          item.date === todayStr
+
+            ? "today-row"
+
+            : "";
+
+        return `
+
+          <tr class="${rowClass}">
+
+            <td>
+              ${escapeHtml(item.date.substring(5))}
+              (${escapeHtml(item.dayOfWeek)})
+            </td>
+
+            <td class="txt-${getTypeClass(item.type)}">
+              ${escapeHtml(item.type || "미등록")}
+            </td>
+
+            <td>
+              ${escapeHtml(
+                isOff ? "-" : item.route || "-"
+              )}
+            </td>
+
+            <td style="
+              color:#3f51b5;
+              font-weight:600;">
+              ${escapeHtml(
+                isOff ? "-" : item.carId || "-"
+              )}
+            </td>
+
+            <td style="
+              color:#d93025;
+              font-weight:600;">
+              ${escapeHtml(
+                isOff
+                  ? "-"
+                  : item.departureTime || "-"
+              )}
+            </td>
+
+          </tr>
+
+        `;
+
+      });
+
+      $("list-tbody").innerHTML =
+        html.join("");
+
+    }
+
+
+    // =====================================
+    // 11. 월 캘린더
+    // 동일 월 화면 재생성 방지
+    // =====================================
+
+    function renderCalendarView() {
+
+      if (!appData) return;
+
+      todayStr = getToday();
+
+      var renderKey =
+        currentMonth + "|" + todayStr;
+
+      if (rendered.calendar === renderKey) {
+        return;
+      }
+
+      rendered.calendar = renderKey;
+
+      $("cal-title").textContent =
+        formatMonth(currentMonth);
+
+      $("cal-month-picker").value =
+        currentMonth;
+
+      var parts = currentMonth.split("-");
+
+      var year = Number(parts[0]);
+
+      var month = Number(parts[1]);
+
+      var items =
+        scheduleByMonth[currentMonth] || [];
+
+      // 근무일수 계산
+
+      var workingDates = new Set();
+
+      items.forEach(function(item) {
+
+        if (
+          item.type &&
+          item.type !== "휴무"
+        ) {
+
+          workingDates.add(item.date);
+
+        }
+
+      });
+
+      var workingDays = workingDates.size;
+
+      // 예상급여 계산
+
+      var summary = appData.summary || {};
+
+      var basePay = Number(
+
+        String(summary.base || "0")
+
+          .replace(/[^0-9.]/g, "")
+
+      ) || 0;
+
+      var totalPay = workingDays * basePay;
+
+      $("sum-days").textContent =
+        workingDays + "일";
+
+      $("sum-base").textContent = basePay > 0
+
+        ? basePay.toLocaleString("ko-KR") + "원"
+
+        : "-";
+
+      $("sum-total").textContent = basePay > 0
+
+        ? totalPay.toLocaleString("ko-KR") + "원"
+
+        : "-";
+
+      // 요일 제목
+
+      var html = dayNames.map(function(day) {
+
+        return '<div class="cal-day-name">' +
+
+          day + "</div>";
+
+      });
+
+      var firstDay = new Date(
+
+        Date.UTC(year, month - 1, 1)
+
+      ).getUTCDay();
+
+      var daysInMonth = new Date(
+
+        Date.UTC(year, month, 0)
+
+      ).getUTCDate();
+
+      // 첫째 주 빈칸
+
+      for (var i = 0; i < firstDay; i++) {
+
+        html.push(
+
+          '<div class="cal-cell blank"></div>'
+
+        );
+
+      }
+
+      // 날짜별 배차정보
+
+      for (
+        var day = 1;
+        day <= daysInMonth;
+        day++
+      ) {
+
+        var dateKey =
+
+          currentMonth + "-" +
+
+          String(day).padStart(2, "0");
+
+        var item = scheduleByDate[dateKey];
+
+        var weekday = new Date(
+
+          Date.UTC(year, month - 1, day)
+
+        ).getUTCDay();
+
+        var classes = ["cal-cell"];
+
+        if (
+          weekday === 0 ||
+          holidaySet.has(dateKey)
+        ) {
+
+          classes.push("sun");
+
+        } else if (weekday === 6) {
+
+          classes.push("sat");
+
+        }
+
+        if (dateKey === todayStr) {
+
+          classes.push("today-cell");
+
+        }
+
+        var content = "";
+
+        if (item && item.type) {
+
+          if (item.type === "휴무") {
+
+            content =
+
+              '<div class="cal-badge off">' +
+
+              '휴무</div>';
+
+          } else {
+
+            content = `
+
+              <div class="cal-badge ${getTypeClass(item.type)}">
+                ${escapeHtml(shortType(item.type))}
+              </div>
+
+              <div class="cal-desc">
+                ${escapeHtml(item.busNo)}
+              </div>
+
+              <div class="cal-desc-car">
+                ${escapeHtml(item.carId)}
+              </div>
+
+              <div class="cal-desc-time">
+                ${escapeHtml(item.departureTime)}
+              </div>
+
+            `;
+
+          }
+
+        }
+
+        html.push(`
+
+          <div class="${classes.join(" ")}">
+
+            <div class="cal-date">
+              ${day}
+            </div>
+
+            ${content}
+
+          </div>
+
+        `);
+
+      }
+
+      $("cal-grid").innerHTML =
+        html.join("");
+
+    }
+
+
+    // =====================================
+    // 12. 앱 최초 실행
+    // =====================================
+
+    if (document.readyState === "loading") {
+
+      document.addEventListener(
+        "DOMContentLoaded",
+        startApp,
+        { once: true }
+      );
+
+    } else {
+
+      startApp();
+
+    }
+
+  </script>
+
+</body>
+</html>
